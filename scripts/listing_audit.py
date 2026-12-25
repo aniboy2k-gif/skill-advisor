@@ -81,10 +81,15 @@ def shorten(path):
     new, n = re.subn(r'^description:[ \t]*"(?:[^"\\\n]|\\.)*"[ \t]*$', 'description: "(hook)"', head, flags=re.M)
     if n != 1:
         return f"한 줄짜리 큰따옴표 description 이 {n}개 — 손으로 고친다"
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as f:
-        f.write(new + text[len(head):])
-    os.chmod(f.name, path.stat().st_mode & 0o7777)
-    os.replace(f.name, path)
+    f = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False)
+    try:
+        with f:
+            f.write(new + text[len(head):])
+        os.chmod(f.name, path.stat().st_mode & 0o7777)
+        os.replace(f.name, path)
+    except OSError:
+        os.unlink(f.name)
+        raise
     return None
 
 
@@ -96,7 +101,10 @@ if len(sys.argv) > 1:
         sys.exit(3)
     done, skipped = [], []
     for name, _, path in opt1_candidates:
-        why = shorten(path)
+        try:
+            why = shorten(path)
+        except (OSError, UnicodeDecodeError) as e:
+            why = f"{type(e).__name__}: {e}"
         skipped.append({"skill": name, "reason": why}) if why else done.append(name)
     print(json.dumps({"changed": done, "skipped": skipped}, ensure_ascii=False, indent=2))
     sys.exit(1 if skipped else 0)

@@ -80,7 +80,7 @@ python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py
 
 OPT-1 후보가 있을 때만 활성화. 없으면 "최적화 대상 없음" 출력 후 종료.
 
-1. 옵션 없이 `scripts/listing_audit.py` 를 돌려 `opt1_candidates` 를 표로 보인다(스킬 · 지금 글자 수 → 6자).
+1. 옵션 없이 `python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py` 를 돌려 `opt1_candidates` 를 표로 보인다(스킬 · 지금 글자 수 → 6자).
 2. 쓰기 허락: 사용자가 `--yes` 를 줬거나, 「계속하시겠습니까? (y/N)」 를 묻고 **멈춘 뒤** `y` 답을 받았을 때만 있다. 그 밖에는 쓰지 않고 끝낸다.
 3. 1번 출력의 `plan` 값으로 쓴다:
 

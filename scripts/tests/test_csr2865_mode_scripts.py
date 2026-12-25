@@ -101,3 +101,12 @@ def test_apply_refuses_when_target_changed_after_plan(tmp_path):
     now = p.read_text()
     assert audit(tmp_path, "--apply", plan).returncode == 3 and p.read_text() == now
     assert audit(tmp_path, "--apply").returncode == 1 and p.read_text() == now
+
+
+def test_apply_reports_missing_file_and_still_handles_the_rest(tmp_path):
+    good, s1 = write_skill(tmp_path, "good", f'description: "{LONG}"')
+    gone = skill("gone", description=LONG, file_path_globs=["**/*.a"], utterance_patterns={"ko": [], "en": []}, skill_path="/no/SKILL.md")
+    plan = json.loads(run(tmp_path, "listing_audit.py", [gone, s1]).stdout)["plan"]
+    r = audit(tmp_path, "--apply", plan)
+    d = json.loads(r.stdout)
+    assert r.returncode == 1 and d["changed"] == ["good"] and d["skipped"][0]["skill"] == "gone"

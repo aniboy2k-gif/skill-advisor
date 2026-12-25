@@ -117,7 +117,7 @@ ARGUMENTS가 있으면 해당 모드에 맞는 헤더를 한 줄 출력한 뒤 �
 python3 ~/.claude/skills/skill-advisor/scripts/scan.py
 ```
 
-`--scan --json` 은 이 출력을 그대로 보인다. 아니면 severity 순(critical → high → medium → info) 보고서로 옮긴다.
+종료 1 은 이슈를 찾았다는 뜻이지 고장이 아니다(2 = 색인을 읽지 못함). `--scan --json` 은 이 출력을 그대로 보인다. 아니면 severity 순(critical → high → medium → info) 보고서로 옮긴다.
 
 ---
 
