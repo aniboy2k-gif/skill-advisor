@@ -293,7 +293,7 @@ NO_LISTING_AUDIT_FLAG=false  # --no-listing-audit 플래그 여부
 if [ "$APPLIED_COUNT" -ge 1 ] && [ "$NO_LISTING_AUDIT_FLAG" = "false" ]; then
   echo ""
   echo "━━━ 자동 실행: --listing-audit --apply ━━━"
-  # --listing-audit --apply 모드 실행 (OPT-1 후보가 없으면 "최적화 대상 없음" 출력 후 종료)
+  # --listing-audit --apply 모드 실행 — references/listing-audit.md 절차 1번(색인 새로 만들기)부터 (OPT-1 후보가 없으면 "최적화 대상 없음" 출력 후 종료)
 fi
 ```
 
