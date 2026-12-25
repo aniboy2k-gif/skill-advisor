@@ -65,6 +65,9 @@ opt1_candidates = [
 budget_used_pct = (total_chars / char_budget * 100) if char_budget > 0 else 999
 
 
+seen = {}   # 경로 → 확인값을 낼 때 읽은 내용. 쓰기 직전에 다시 대조한다
+
+
 def fingerprint():
     h = hashlib.sha256()
     for name, _, path in sorted(opt1_candidates):
@@ -72,25 +75,29 @@ def fingerprint():
             data = Path(path).read_bytes()
         except OSError:
             data = b"-"   # 없거나 읽지 못하는 파일 — 쓸 때 skipped 로 보고된다
+        seen[path] = data
         h.update(f"{name}\0{path}\0".encode() + data)
     return h.hexdigest()[:16]
 
 
 def shorten(path):
     """머리말의 한 줄짜리 큰따옴표 description 만 바꾼다. 다른 모양이면 이유를 돌려주고 쓰지 않는다."""
+    data, before = Path(path).read_bytes(), seen[path]
+    if data != before:
+        return "처리하는 사이에 파일이 바뀌었다"
     path = Path(path).resolve()
-    text = path.read_text(encoding="utf-8")
-    m = re.match(r"---\n.*?\n---\n", text, re.S)
+    text = data.decode("utf-8")   # 바이트로 읽고 쓴다 — 줄 끝(CRLF)을 바꾸지 않는다
+    m = re.match(r"---\r?\n.*?\n---\r?\n", text, re.S)
     head = m.group(0) if m else ""
     if re.search(r"^hook_no_opt:[ \t]*true\b", head, re.M):   # 색인이 낡았어도 보호 표시는 파일에서 다시 본다
         return "hook_no_opt: true — 색인이 낡았다"
-    new, n = re.subn(r'^description:[ \t]*"(?:[^"\\\n]|\\.)*"[ \t]*$', 'description: "(hook)"', head, flags=re.M)
+    new, n = re.subn(r'^description:[ \t]*"(?:[^"\\\n]|\\.)*"[ \t]*(?=\r?$)', 'description: "(hook)"', head, flags=re.M)
     if n != 1:
         return f"한 줄짜리 큰따옴표 description 이 {n}개 — 손으로 고친다"
-    f = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False)
+    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
     try:
         with f:
-            f.write(new + text[len(head):])
+            f.write((new + text[len(head):]).encode())
         os.chmod(f.name, path.stat().st_mode & 0o7777)
         os.replace(f.name, path)
     except OSError:

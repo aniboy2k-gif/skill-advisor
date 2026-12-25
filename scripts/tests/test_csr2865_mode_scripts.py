@@ -120,3 +120,20 @@ def test_apply_rechecks_opt_out_in_the_file_when_index_is_stale(tmp_path):
     plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
     r = audit(tmp_path, "--apply", plan)
     assert r.returncode == 1 and json.loads(r.stdout)["changed"] == [] and p.read_text() == before
+
+
+def test_apply_keeps_crlf(tmp_path):
+    p, s = write_skill(tmp_path, "crlf", f'description: "{LONG}"')
+    p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n"))
+    want = p.read_bytes().replace(f'description: "{LONG}"'.encode(), b'description: "(hook)"', 1)
+    plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
+    assert audit(tmp_path, "--apply", plan).returncode == 0 and p.read_bytes() == want
+
+
+def test_shorten_refuses_when_file_changes_mid_run(tmp_path):
+    p, s = write_skill(tmp_path, "mid", f'description: "{LONG}"')
+    run(tmp_path, "listing_audit.py", [s])
+    src = (SCRIPTS / "listing_audit.py").read_text().split("if len(sys.argv) > 1:")[0]
+    code = src + "\nfingerprint()\nPath(sys.argv[1]).write_text(Path(sys.argv[1]).read_text() + 'x')\nprint(shorten(sys.argv[1]))"
+    r = subprocess.run([sys.executable, "-", str(p)], input=code, env={"HOME": str(tmp_path)}, capture_output=True, text=True)
+    assert "바뀌었다" in r.stdout and '"(hook)"' not in p.read_text(), r.stderr

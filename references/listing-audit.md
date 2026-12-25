@@ -78,9 +78,7 @@ python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py
 
 ## --listing-audit --apply (OPT-1 후보 자동 수정)
 
-OPT-1 후보가 있을 때만 활성화. 없으면 "최적화 대상 없음" 출력 후 종료.
-
-1. `zsh ~/.claude/hooks/skill-index.sh` 로 색인을 새로 만든 뒤, 옵션 없이 `python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py` 를 돌려 `opt1_candidates` 를 표로 보인다(스킬 · 지금 글자 수 → 6자).
+1. `zsh ~/.claude/hooks/skill-index.sh` 로 색인을 새로 만든 뒤, 옵션 없이 `python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py` 를 돌려 `opt1_candidates` 를 표로 보인다(스킬 · 지금 글자 수 → 6자). 후보가 없으면 "최적화 대상 없음" 을 출력하고 끝낸다.
 2. 쓰기 허락: 사용자가 `--yes` 를 줬거나, 「계속하시겠습니까? (y/N)」 를 묻고 **멈춘 뒤** `y` 답을 받았을 때만 있다. 그 밖에는 쓰지 않고 끝낸다.
 3. 1번 출력의 `plan` 값으로 쓴다:
 
@@ -90,7 +88,7 @@ python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py --apply <plan>
 
 종료 0 = 모두 바꿈 · 1 = `skipped` 에 적힌 스킬은 못 바꿈(이유를 그대로 보고) · 3 = 그 사이 후보나 파일이 바뀌어 아무것도 쓰지 않음(1번부터 다시).
 
-**쓰기 방식**: 파일마다 임시 파일 → 교체(atomic rename). 여러 파일을 한꺼번에 되돌리지는 않는다 — 중간에 멈추면 앞에서 바꾼 파일은 바뀐 채 남는다.
+**쓰기 방식**: 파일마다 쓰기 직전에 내용을 다시 대조하고 임시 파일 → 교체(atomic rename). 여러 파일을 한꺼번에 되돌리지는 않는다 — 중간에 멈추면 앞에서 바꾼 파일은 바뀐 채 남는다.
 
 ## --listing-audit --json
 
