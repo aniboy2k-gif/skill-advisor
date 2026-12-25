@@ -40,7 +40,7 @@ if [ ! -f "$SKILL_INDEX" ]; then
 fi
 ```
 
-fallback 모드: `~/.claude/skills/*/SKILL.md` 직접 glob 스캔으로 인덱스 없이 분석 진행. 이 경우 보고서 상단에 `[인덱스 없음 — 직접 스캔]` 경고 표시.
+fallback 모드(색인을 만들지 못했을 때만): `scan.py` 는 색인이 있어야 하므로 쓰지 않는다. `~/.claude/skills/*/SKILL.md` 를 직접 glob 으로 읽어 위 「Phase 1 검출 범위」 규칙으로 판정한다. 이 경우 보고서 상단에 `[인덱스 없음 — 직접 스캔]` 경고 표시.
 
 **2단계 — 스킬 분류 + 체크리스트 실행**
 

@@ -80,7 +80,7 @@ python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py
 
 OPT-1 후보가 있을 때만 활성화. 없으면 "최적화 대상 없음" 출력 후 종료.
 
-1. 옵션 없이 `python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py` 를 돌려 `opt1_candidates` 를 표로 보인다(스킬 · 지금 글자 수 → 6자).
+1. `zsh ~/.claude/hooks/skill-index.sh` 로 색인을 새로 만든 뒤, 옵션 없이 `python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py` 를 돌려 `opt1_candidates` 를 표로 보인다(스킬 · 지금 글자 수 → 6자).
 2. 쓰기 허락: 사용자가 `--yes` 를 줬거나, 「계속하시겠습니까? (y/N)」 를 묻고 **멈춘 뒤** `y` 답을 받았을 때만 있다. 그 밖에는 쓰지 않고 끝낸다.
 3. 1번 출력의 `plan` 값으로 쓴다:
 
@@ -98,22 +98,9 @@ JSON 형식 출력:
 
 ```json
 {
-  "settings": {
-    "skillListingMaxDescChars": 2000,
-    "skillListingBudgetFraction": 0.05,
-    "char_budget": 40000
-  },
-  "stats": {
-    "total_skills": 68,
-    "total_desc_chars": 16137,
-    "budget_used_pct": 40.3,
-    "shortened_count": 0,
-    "dropped_count": 0
-  },
-  "opt1_candidates": [],
-  "settings_recommendations": {
-    "skillListingMaxDescChars": {"current": 2000, "recommended": 2000, "action": "ok"},
-    "skillListingBudgetFraction": {"current": 0.05, "recommended": 0.05, "action": "ok"}
-  }
+  "settings": {"skillListingMaxDescChars": 2000, "skillListingBudgetFraction": 0.05, "char_budget": 40000.0},
+  "stats": {"total_skills": 68, "total_desc_chars": 16137, "budget_used_pct": 40.3, "shortened_count": 0},
+  "opt1_candidates": [{"skill": "<이름>", "desc_chars": 150, "path": "<SKILL.md 경로>"}],
+  "plan": "<--apply 에 넘길 확인값>"
 }
 ```

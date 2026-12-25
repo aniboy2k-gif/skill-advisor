@@ -2,7 +2,7 @@
 name: skill-advisor
 description: "설치된 스킬 진단·추천 도구. 스킬 커버리지·트리거 점검(--scan), 이번 세션에 로드됐어야 할 스킬·Hard Gate 누락 확인(--session-review), 업스트림 업데이트 확인·적용(--update), 스킬 목록 description 예산 진단(--listing-audit)이 필요할 때 사용. 스킬 점검·세션 리뷰·Hard Gate 확인 요청 시."
 hook_no_opt: true   # CSR #2486 P8-H6: utterance-routed skill; OPT-1 must not shorten this description
-argument-hint: '[--scan] | --scan --json | --enrich <skill-name> | --session-review [--confirm | --json | --jsonl <path>] | --update [<skill>] [--apply [--worktree <wt>]] [--yes] [--dry-run] [--json] [--keep-backup] [--no-listing-audit(절차 지시)] | --update --set-baseline <skill> [--hash sha256:…] [--ref <commit>] | --listing-audit [--apply] [--json]'
+argument-hint: '[--scan] | --scan --json | --enrich <skill-name> | --session-review [--confirm | --json | --jsonl <path>] | --update [<skill>] [--apply [--worktree <wt>]] [--yes] [--dry-run] [--json] [--keep-backup] [--no-listing-audit(절차 지시)] | --update --set-baseline <skill> [--hash sha256:…] [--ref <commit>] | --listing-audit [--apply [--yes]] [--json]'
 ---
 
 <!--trigger_conditions
@@ -51,6 +51,7 @@ Options:
   --update --no-listing-audit        apply 후 자동 listing-audit 실행 억제 (이 절차에 대한 지시 — update.py 옵션 아님)
   --listing-audit                    skillListing 예산 진단 (shortened 예측 + hook 최적화 후보)
   --listing-audit --apply            hook 스킬 description "(hook)"으로 원자적 수정
+  --listing-audit --apply --yes      y/N 확인 생략
   --listing-audit --json             JSON 형식으로 진단 결과 출력
 ```
 
@@ -101,7 +102,7 @@ ARGUMENTS가 있으면 해당 모드에 맞는 헤더를 한 줄 출력한 뒤 �
 | 항목 | 정의 |
 |------|------|
 | stdin | 없음 |
-| stdout | 텍스트 보고서 (--json 시 JSON array) |
+| stdout | 텍스트 보고서 (--json 시 JSON) |
 | stderr | 실행 오류 메시지 |
 | exit 0 | 성공 (이슈 없음) |
 | exit 1 | 이슈/경고 발견 (CRITICAL·HIGH·MEDIUM 포함) |

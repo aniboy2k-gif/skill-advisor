@@ -82,6 +82,8 @@ def shorten(path):
     text = path.read_text(encoding="utf-8")
     m = re.match(r"---\n.*?\n---\n", text, re.S)
     head = m.group(0) if m else ""
+    if re.search(r"^hook_no_opt:[ \t]*true\b", head, re.M):   # 색인이 낡았어도 보호 표시는 파일에서 다시 본다
+        return "hook_no_opt: true — 색인이 낡았다"
     new, n = re.subn(r'^description:[ \t]*"(?:[^"\\\n]|\\.)*"[ \t]*$', 'description: "(hook)"', head, flags=re.M)
     if n != 1:
         return f"한 줄짜리 큰따옴표 description 이 {n}개 — 손으로 고친다"

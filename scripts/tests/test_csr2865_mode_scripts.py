@@ -112,3 +112,11 @@ def test_apply_reports_missing_file_and_still_handles_the_rest(tmp_path):
     r = audit(tmp_path, "--apply", plan)
     d = json.loads(r.stdout)
     assert r.returncode == 1 and d["changed"] == ["good"] and [x["skill"] for x in d["skipped"]] == ["gone", "locked"]
+
+
+def test_apply_rechecks_opt_out_in_the_file_when_index_is_stale(tmp_path):
+    p, s = write_skill(tmp_path, "kept", f'description: "{LONG}"\nhook_no_opt: true')
+    before = p.read_text()
+    plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
+    r = audit(tmp_path, "--apply", plan)
+    assert r.returncode == 1 and json.loads(r.stdout)["changed"] == [] and p.read_text() == before
