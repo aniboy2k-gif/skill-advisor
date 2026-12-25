@@ -65,4 +65,39 @@ def test_listing_audit_counts_and_exclusions(tmp_path):
     assert r.returncode == 0, r.stderr
     d = json.loads(r.stdout)
     assert d["opt1_candidates"] == [{"skill": "cand", "desc_chars": 150, "path": "/x/cand/SKILL.md"}]
+    assert d["plan"]
     assert d["stats"] == {"total_skills": 4, "total_desc_chars": 600, "budget_used_pct": 75.0, "shortened_count": 4}
+
+
+def audit(home, *args):
+    return subprocess.run([sys.executable, str(SCRIPTS / "listing_audit.py"), *args], env={"HOME": str(home)}, capture_output=True, text=True)
+
+
+def write_skill(tmp_path, name, head):
+    p = tmp_path / "skills" / name / "SKILL.md"
+    p.parent.mkdir(parents=True)
+    p.write_text(f"---\nname: {name}\n{head}\n---\n본문\ndescription: \"{LONG}\"\n")
+    return p, skill(name, description=LONG, file_path_globs=["**/*.a"], utterance_patterns={"ko": [], "en": []}, skill_path=str(p))
+
+
+def test_apply_changes_only_frontmatter_and_reports_unsupported(tmp_path):
+    good, s1 = write_skill(tmp_path, "good", f'description: "{LONG}"')
+    folded, s2 = write_skill(tmp_path, "folded", f"description: >-\n  {LONG}")
+    good.chmod(0o640)
+    before = folded.read_text()
+    plan = json.loads(run(tmp_path, "listing_audit.py", [s1, s2]).stdout)["plan"]
+    r = audit(tmp_path, "--apply", plan)
+    assert r.returncode == 1 and json.loads(r.stdout)["changed"] == ["good"]
+    assert [x["skill"] for x in json.loads(r.stdout)["skipped"]] == ["folded"]
+    assert good.read_text() == f'---\nname: good\ndescription: "(hook)"\n---\n본문\ndescription: "{LONG}"\n'
+    assert good.stat().st_mode & 0o777 == 0o640 and folded.read_text() == before
+    assert sorted(p.name for p in good.parent.iterdir()) == ["SKILL.md"]
+
+
+def test_apply_refuses_when_target_changed_after_plan(tmp_path):
+    p, s = write_skill(tmp_path, "one", f'description: "{LONG}"')
+    plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
+    p.write_text(p.read_text() + "남의 편집\n")
+    now = p.read_text()
+    assert audit(tmp_path, "--apply", plan).returncode == 3 and p.read_text() == now
+    assert audit(tmp_path, "--apply").returncode == 1 and p.read_text() == now

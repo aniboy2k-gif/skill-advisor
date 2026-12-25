@@ -129,7 +129,7 @@ python3 ~/.claude/skills/skill-advisor/scripts/scan.py
 python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py
 ```
 
-`--apply` 는 후보를 보이고 `y` 답을 받은 뒤에만 쓴다(`--yes` 제외).
+`--apply` 는 후보를 보이고 `y` 답을 받았거나 `--yes` 가 있을 때만 쓴다.
 
 ---
 

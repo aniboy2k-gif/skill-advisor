@@ -80,32 +80,17 @@ python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py
 
 OPT-1 후보가 있을 때만 활성화. 없으면 "최적화 대상 없음" 출력 후 종료.
 
-1. 후보를 임시 파일에 받는다: `python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py > <임시 파일>`.
-2. 그 파일의 `opt1_candidates` 를 표로 보이고 「계속하시겠습니까? (y/N)」 를 물은 뒤 **멈춘다**(`--yes` 면 묻지 않는다).
-3. y 라고 답했을 때만 아래를 실행한다. 사용자가 본 그 목록만 고친다:
+1. 옵션 없이 `scripts/listing_audit.py` 를 돌려 `opt1_candidates` 를 표로 보인다(스킬 · 지금 글자 수 → 6자).
+2. 쓰기 허락: 사용자가 `--yes` 를 줬거나, 「계속하시겠습니까? (y/N)」 를 묻고 **멈춘 뒤** `y` 답을 받았을 때만 있다. 그 밖에는 쓰지 않고 끝낸다.
+3. 1번 출력의 `plan` 값으로 쓴다:
 
-```python
-import json, re
-from pathlib import Path
-opt1_candidates = [(c["skill"], c["desc_chars"], c["path"]) for c in json.loads(Path("<임시 파일>").read_text())["opt1_candidates"]]
-# 사용자 확인 후 원자적 수정 (write-temp → fsync → atomic rename)
-for name, dlen, path in opt1_candidates:
-    skill_path = Path(path)
-    content = skill_path.read_text(encoding="utf-8")
-    # description 필드만 교체 (정규식으로 YAML frontmatter 내 description 라인만 수정)
-    new_content = re.sub(
-        r'^(description:\s*)".{101,}"',
-        'description: "(hook)"',
-        content, flags=re.MULTILINE
-    )
-    # atomic write
-    tmp = skill_path.with_suffix(".tmp")
-    tmp.write_text(new_content, encoding="utf-8")
-    tmp.replace(skill_path)  # atomic rename (POSIX)
-    print(f"✅ {name}: description → '(hook)'")
+```bash
+python3 ~/.claude/skills/skill-advisor/scripts/listing_audit.py --apply <plan>
 ```
 
-**원자성 보장**: write-temp → replace (atomic rename) 패턴. 중간 실패 시 .tmp 파일만 남고 원본 유지.
+종료 0 = 모두 바꿈 · 1 = `skipped` 에 적힌 스킬은 못 바꿈(이유를 그대로 보고) · 3 = 그 사이 후보나 파일이 바뀌어 아무것도 쓰지 않음(1번부터 다시).
+
+**쓰기 방식**: 파일마다 임시 파일 → 교체(atomic rename). 여러 파일을 한꺼번에 되돌리지는 않는다 — 중간에 멈추면 앞에서 바꾼 파일은 바뀐 채 남는다.
 
 ## --listing-audit --json
 
