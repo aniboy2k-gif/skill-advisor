@@ -68,7 +68,11 @@ budget_used_pct = (total_chars / char_budget * 100) if char_budget > 0 else 999
 def fingerprint():
     h = hashlib.sha256()
     for name, _, path in sorted(opt1_candidates):
-        h.update(f"{name}\0{path}\0".encode() + (Path(path).read_bytes() if Path(path).is_file() else b"-"))
+        try:
+            data = Path(path).read_bytes()
+        except OSError:
+            data = b"-"   # 없거나 읽지 못하는 파일 — 쓸 때 skipped 로 보고된다
+        h.update(f"{name}\0{path}\0".encode() + data)
     return h.hexdigest()[:16]
 
 
