@@ -2,7 +2,8 @@
 """--listing-audit 측정 (설정 · description 분포 · OPT-1 후보). 결과 JSON 을 stdout 에 낸다.
 
 옵션 없음      = 읽기 전용. `plan` = 후보 목록과 파일 내용의 확인값.
---apply <plan> = 후보의 description 을 "(hook)" 으로 바꾼다. 사용자가 본 뒤 후보나 파일이 바뀌었으면 아무것도 쓰지 않는다(종료 3).
+--apply <plan> --yes = 후보의 description 을 "(hook)" 으로 바꾼다. 사용자가 본 뒤 후보나 파일이 바뀌었으면 아무것도 쓰지 않는다(종료 3).
+                 --yes = 사용자가 y 라고 답했거나 --yes 를 직접 준 경우에만 붙인다. 없으면 쓰지 않는다(종료 3).
                  못 고친 후보가 있으면 종료 1 (`skipped` 에 이유).
 """
 import hashlib, re, tempfile
@@ -107,8 +108,11 @@ def shorten(path):
 
 
 if len(sys.argv) > 1:
-    if len(sys.argv) != 3 or sys.argv[1] != "--apply":
-        sys.exit("사용법: listing_audit.py [--apply <plan>]")
+    if len(sys.argv) not in (3, 4) or sys.argv[1] != "--apply" or sys.argv[3:] not in ([], ["--yes"]):
+        sys.exit("사용법: listing_audit.py [--apply <plan> --yes]")
+    if sys.argv[3:] != ["--yes"]:
+        print("사용자의 y 답이 없다 — 쓰지 않았다", file=sys.stderr)
+        sys.exit(3)
     if sys.argv[2] != fingerprint():
         print("후보나 파일이 바뀌었다 — 쓰지 않았다. 옵션 없이 다시 돌려 새 목록을 보인다", file=sys.stderr)
         sys.exit(3)

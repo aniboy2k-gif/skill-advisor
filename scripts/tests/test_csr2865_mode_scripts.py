@@ -86,7 +86,7 @@ def test_apply_changes_only_frontmatter_and_reports_unsupported(tmp_path):
     good.chmod(0o640)
     before = folded.read_text()
     plan = json.loads(run(tmp_path, "listing_audit.py", [s1, s2]).stdout)["plan"]
-    r = audit(tmp_path, "--apply", plan)
+    r = audit(tmp_path, "--apply", plan, "--yes")
     assert r.returncode == 1 and json.loads(r.stdout)["changed"] == ["good"]
     assert [x["skill"] for x in json.loads(r.stdout)["skipped"]] == ["folded"]
     assert good.read_text() == f'---\nname: good\ndescription: "(hook)"\n---\n본문\ndescription: "{LONG}"\n'
@@ -99,7 +99,7 @@ def test_apply_refuses_when_target_changed_after_plan(tmp_path):
     plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
     p.write_text(p.read_text() + "남의 편집\n")
     now = p.read_text()
-    assert audit(tmp_path, "--apply", plan).returncode == 3 and p.read_text() == now
+    assert audit(tmp_path, "--apply", plan, "--yes").returncode == 3 and p.read_text() == now
     assert audit(tmp_path, "--apply").returncode == 1 and p.read_text() == now
 
 
@@ -109,7 +109,7 @@ def test_apply_reports_missing_file_and_still_handles_the_rest(tmp_path):
     locked, s3 = write_skill(tmp_path, "locked", f'description: "{LONG}"')
     locked.chmod(0)
     plan = json.loads(run(tmp_path, "listing_audit.py", [gone, s1, s3]).stdout)["plan"]
-    r = audit(tmp_path, "--apply", plan)
+    r = audit(tmp_path, "--apply", plan, "--yes")
     d = json.loads(r.stdout)
     assert r.returncode == 1 and d["changed"] == ["good"] and [x["skill"] for x in d["skipped"]] == ["gone", "locked"]
 
@@ -118,7 +118,7 @@ def test_apply_rechecks_opt_out_in_the_file_when_index_is_stale(tmp_path):
     p, s = write_skill(tmp_path, "kept", f'description: "{LONG}"\nhook_no_opt: true')
     before = p.read_text()
     plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
-    r = audit(tmp_path, "--apply", plan)
+    r = audit(tmp_path, "--apply", plan, "--yes")
     assert r.returncode == 1 and json.loads(r.stdout)["changed"] == [] and p.read_text() == before
 
 
@@ -127,7 +127,7 @@ def test_apply_keeps_crlf(tmp_path):
     p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n"))
     want = p.read_bytes().replace(f'description: "{LONG}"'.encode(), b'description: "(hook)"', 1)
     plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
-    assert audit(tmp_path, "--apply", plan).returncode == 0 and p.read_bytes() == want
+    assert audit(tmp_path, "--apply", plan, "--yes").returncode == 0 and p.read_bytes() == want
 
 
 def test_shorten_refuses_when_file_changes_mid_run(tmp_path):
@@ -137,3 +137,10 @@ def test_shorten_refuses_when_file_changes_mid_run(tmp_path):
     code = src + "\nfingerprint()\nPath(sys.argv[1]).write_text(Path(sys.argv[1]).read_text() + 'x')\nprint(shorten(sys.argv[1]))"
     r = subprocess.run([sys.executable, "-", str(p)], input=code, env={"HOME": str(tmp_path)}, capture_output=True, text=True)
     assert "바뀌었다" in r.stdout and '"(hook)"' not in p.read_text(), r.stderr
+
+
+def test_apply_without_yes_writes_nothing(tmp_path):
+    p, s = write_skill(tmp_path, "ask", f'description: "{LONG}"')
+    before = p.read_text()
+    plan = json.loads(run(tmp_path, "listing_audit.py", [s]).stdout)["plan"]
+    assert audit(tmp_path, "--apply", plan).returncode == 3 and p.read_text() == before
